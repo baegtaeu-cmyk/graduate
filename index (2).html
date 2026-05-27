@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CBNU 졸업요건 시뮬레이터</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --c-primary:#1a5fb4;--c-primary-light:#e6f1fb;--c-primary-mid:#378add;
+  --c-danger:#e24b4a;--c-danger-light:#fcebeb;
+  --c-warn:#ba7517;--c-warn-light:#faeeda;
+  --c-ok:#3b6d11;--c-ok-light:#eaf3de;
+  --c-border:#e0ddd5;--c-border-mid:#c0bdb5;
+  --c-bg:#ffffff;--c-bg-sub:#f6f5f0;--c-bg-ter:#efede8;
+  --c-text:#1a1a1a;--c-text-sub:#6b6b6b;--c-text-hint:#9a9a9a;
+  --radius:8px;--radius-lg:12px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --c-bg:#1a1a1a;--c-bg-sub:#242424;--c-bg-ter:#2e2e2e;
+    --c-border:#3a3a3a;--c-border-mid:#555;
+    --c-text:#f0f0f0;--c-text-sub:#aaa;--c-text-hint:#666;
+    --c-primary-light:#0d2a4a;--c-danger-light:#3a1212;--c-warn-light:#2e1e00;--c-ok-light:#122008;
+    --c-danger:#f07070;--c-warn:#e8a040;--c-ok:#6db33f;
+  }
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;color:var(--c-text);background:var(--c-bg-ter);min-height:100vh}
+#app{max-width:720px;margin:0 auto;background:var(--c-bg);min-height:100vh;position:relative}
+
+/* Onboarding */
+.onboard{padding:2.5rem 1.5rem 2rem;display:flex;flex-direction:column;min-height:100vh;justify-content:center}
+.onboard-logo{display:flex;align-items:center;gap:10px;margin-bottom:2rem}
+.onboard-logo-icon{width:40px;height:40px;background:var(--c-primary);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;font-weight:700}
+.onboard h1{font-size:22px;font-weight:600;margin-bottom:0.25rem}
+.onboard p{font-size:13px;color:var(--c-text-sub);margin-bottom:2rem;line-height:1.6}
+.field{margin-bottom:1.1rem}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--c-text-sub);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em}
+.field select,.field input{width:100%;padding:10px 12px;border:1px solid var(--c-border);border-radius:var(--radius);font-size:14px;background:var(--c-bg);color:var(--c-text);transition:border-color .15s;outline:none}
+.field select:focus,.field input:focus{border-color:var(--c-primary)}
+.btn-primary{width:100%;padding:12px;background:var(--c-primary);color:#fff;border:none;border-radius:var(--radius);font-size:15px;font-weight:600;cursor:pointer;margin-top:0.75rem;transition:background .15s}
+.btn-primary:hover{background:#1550a0}
+.onboard-note{margin-top:1.5rem;font-size:12px;color:var(--c-text-hint);text-align:center;line-height:1.6}
+
+/* Header */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--c-border);background:var(--c-bg);position:sticky;top:0;z-index:20}
+.topbar-left{display:flex;align-items:center;gap:8px}
+.topbar-icon{width:28px;height:28px;background:var(--c-primary);border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700}
+.topbar h1{font-size:14px;font-weight:600}
+.topbar-meta{font-size:11px;color:var(--c-text-sub)}
+.btn-sm{padding:5px 10px;font-size:12px;border:1px solid var(--c-border);border-radius:var(--radius);background:transparent;cursor:pointer;color:var(--c-text-sub);transition:background .15s}
+.btn-sm:hover{background:var(--c-bg-sub)}
+
+/* Nav tabs */
+.tabs{display:flex;border-bottom:1px solid var(--c-border);background:var(--c-bg);overflow-x:auto}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:10px 16px;font-size:13px;cursor:pointer;border-bottom:2px solid transparent;color:var(--c-text-sub);white-space:nowrap;flex-shrink:0;transition:color .15s}
+.tab.active{color:var(--c-primary);border-bottom-color:var(--c-primary);font-weight:600}
+.tab:hover:not(.active){background:var(--c-bg-sub)}
+
+/* Dashboard */
+.dash-section{padding:14px 16px}
+.section-title{font-size:11px;font-weight:600;color:var(--c-text-sub);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.metric-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.metric{background:var(--c-bg-sub);border-radius:var(--radius);padding:10px 12px}
+.metric-label{font-size:11px;color:var(--c-text-sub);margin-bottom:2px}
+.metric-val{font-size:22px;font-weight:600}
+.metric-val span{font-size:12px;font-weight:400;color:var(--c-text-sub)}
+.metric-sub{font-size:11px;color:var(--c-text-hint)}
+
+.area-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.area-card{background:var(--c-bg);border:1px solid var(--c-border);border-radius:var(--radius-lg);padding:12px;border-left-width:3px;transition:border-color .15s}
+.area-card.urgent{border-left-color:var(--c-danger)}
+.area-card.caution{border-left-color:var(--c-warn)}
+.area-card.ok{border-left-color:var(--c-ok)}
+.area-name{font-size:13px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between}
+.progress-track{height:6px;background:var(--c-bg-ter);border-radius:3px;overflow:hidden;margin-bottom:5px}
+.progress-bar{height:100%;border-radius:3px;transition:width .5s ease}
+.progress-bar.urgent{background:var(--c-danger)}
+.progress-bar.caution{background:var(--c-warn)}
+.progress-bar.ok{background:var(--c-ok)}
+.area-nums{font-size:11px;color:var(--c-text-sub);display:flex;justify-content:space-between}
+.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600}
+.badge.urgent{background:var(--c-danger-light);color:var(--c-danger)}
+.badge.caution{background:var(--c-warn-light);color:var(--c-warn)}
+.badge.ok{background:var(--c-ok-light);color:var(--c-ok)}
+
+.urgent-list .urgent-item{display:flex;align-items:flex-start;gap:8px;padding:8px 12px;background:var(--c-danger-light);border-radius:var(--radius);margin-bottom:4px;font-size:12px;color:var(--c-danger);line-height:1.5}
+.urgent-list .urgent-item svg{flex-shrink:0;margin-top:1px}
+
+/* Course list */
+.course-panel{padding:12px 16px}
+.search-row{display:flex;gap:8px;margin-bottom:10px}
+.search-row input{flex:1;padding:8px 10px;border:1px solid var(--c-border);border-radius:var(--radius);font-size:13px;background:var(--c-bg);color:var(--c-text);outline:none}
+.search-row input:focus{border-color:var(--c-primary)}
+.search-row select{padding:8px 10px;border:1px solid var(--c-border);border-radius:var(--radius);font-size:13px;background:var(--c-bg);color:var(--c-text);outline:none}
+.course-list{max-height:calc(100vh - 280px);overflow-y:auto}
+.course-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--radius);margin-bottom:2px;transition:background .1s}
+.course-row:hover{background:var(--c-bg-sub)}
+.course-row.completed{opacity:.55}
+.course-check{width:18px;height:18px;border:1.5px solid var(--c-border-mid);border-radius:4px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.course-check.checked{background:var(--c-primary);border-color:var(--c-primary)}
+.course-name{flex:1;font-size:13px;line-height:1.4}
+.course-name small{display:block;font-size:11px;color:var(--c-text-hint)}
+.course-credits{font-size:12px;color:var(--c-text-sub);flex-shrink:0}
+.course-badge{font-size:10px;padding:2px 6px;border-radius:4px;margin-right:4px;flex-shrink:0;font-weight:600}
+.course-badge.req{background:var(--c-danger-light);color:var(--c-danger)}
+.course-badge.sel{background:var(--c-primary-light);color:var(--c-primary)}
+.course-badge.gen{background:var(--c-bg-ter);color:var(--c-text-sub)}
+.empty-msg{padding:24px;text-align:center;color:var(--c-text-hint);font-size:13px}
+
+/* Planner */
+.planner-panel{padding:12px 16px}
+.plan-add-row{display:flex;gap:8px;margin-bottom:12px}
+.plan-add-row select{flex:1;padding:8px 10px;border:1px solid var(--c-border);border-radius:var(--radius);font-size:13px;background:var(--c-bg);color:var(--c-text);outline:none}
+.btn-add{padding:8px 14px;background:var(--c-primary);color:#fff;border:none;border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s}
+.btn-add:hover{background:#1550a0}
+.plan-empty{padding:20px;text-align:center;color:var(--c-text-hint);font-size:13px;border:1px dashed var(--c-border);border-radius:var(--radius);line-height:1.6}
+.plan-item{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--c-primary-light);border-radius:var(--radius);margin-bottom:4px;border:1px solid rgba(55,138,221,.2)}
+.plan-item-name{flex:1;font-size:13px;color:var(--c-primary);font-weight:500}
+.plan-item-credits{font-size:12px;color:var(--c-primary-mid)}
+.btn-remove{background:none;border:none;cursor:pointer;color:var(--c-danger);font-size:18px;line-height:1;padding:0 2px}
+.whatif-compare{margin-top:14px;background:var(--c-bg-sub);border-radius:var(--radius-lg);padding:14px}
+.compare-title{font-size:12px;font-weight:600;color:var(--c-text-sub);margin-bottom:10px}
+.compare-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:12px}
+.compare-label{width:72px;color:var(--c-text-sub);flex-shrink:0;font-size:11px}
+.compare-bar-wrap{flex:1;height:8px;background:var(--c-bg-ter);border-radius:4px;overflow:hidden;display:flex}
+.compare-bar-cur{height:100%;background:#aaa;transition:width .4s}
+.compare-bar-plan{height:100%;background:var(--c-primary);transition:width .4s}
+.compare-vals{width:80px;text-align:right;color:var(--c-text-sub);font-size:11px}
+
+/* Extracurricular */
+.extra-panel{padding:12px 16px}
+.extra-item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--c-border);border-radius:var(--radius-lg);margin-bottom:8px}
+.extra-icon{width:36px;height:36px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px}
+.extra-icon.ok{background:var(--c-ok-light);color:var(--c-ok)}
+.extra-icon.urgent{background:var(--c-danger-light);color:var(--c-danger)}
+.extra-icon.caution{background:var(--c-warn-light);color:var(--c-warn)}
+.extra-content{flex:1}
+.extra-name{font-size:13px;font-weight:600}
+.extra-desc{font-size:11px;color:var(--c-text-sub);margin-top:2px}
+.req-need{font-size:11px;color:var(--c-danger);margin-top:3px;font-weight:500}
+.req-ok{font-size:11px;color:var(--c-ok);margin-top:3px;font-weight:500}
+.toggle-check{width:22px;height:22px;border:1.5px solid var(--c-border-mid);border-radius:5px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.toggle-check.checked{background:var(--c-ok);border-color:var(--c-ok)}
+.number-input{width:56px;padding:5px 8px;border:1px solid var(--c-border);border-radius:var(--radius);font-size:13px;text-align:center;background:var(--c-bg);color:var(--c-text);outline:none}
+.number-input:focus{border-color:var(--c-primary)}
+
+/* Sticky summary bar */
+.summary-bar{position:sticky;bottom:0;background:var(--c-bg);border-top:1px solid var(--c-border);padding:8px 16px;display:flex;align-items:center;gap:10px;z-index:15}
+.summary-item{text-align:center;flex-shrink:0}
+.summary-item .val{font-size:13px;font-weight:600}
+.summary-item .lbl{font-size:10px;color:var(--c-text-hint)}
+.divider-v{width:1px;height:28px;background:var(--c-border);flex-shrink:0}
+.grad-status{margin-left:auto;padding:5px 12px;border-radius:10px;font-size:11px;font-weight:700;flex-shrink:0}
+.grad-status.ok{background:var(--c-ok-light);color:var(--c-ok)}
+.grad-status.not{background:var(--c-danger-light);color:var(--c-danger)}
+.grad-status.close{background:var(--c-warn-light);color:var(--c-warn)}
+
+.screen{display:none}
+.screen.active{display:block}
+.tab-content{display:none}
+.tab-content.active{display:block}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Onboarding -->
+  <div id="screen-onboard" class="screen active">
+    <div class="onboard">
+      <div class="onboard-logo">
+        <div class="onboard-logo-icon">C</div>
+        <div>
+          <div style="font-size:13px;font-weight:700;color:var(--c-primary)">CBNU</div>
+          <div style="font-size:11px;color:var(--c-text-sub)">충북대학교 경영대학</div>
+        </div>
+      </div>
+      <h1>졸업요건 시뮬레이터</h1>
+      <p>내 학과와 이수 현황을 입력하면<br>졸업요건 달성률과 부족 항목을 바로 확인할 수 있어요.</p>
+      <div class="field">
+        <label>학과</label>
+        <select id="sel-dept">
+          <option value="biz">경영학부 (School of Business)</option>
+          <option value="ib">국제경영학과 (International Business)</option>
+          <option value="mis">경영정보학과 (Management Information Systems)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>입학년도</label>
+        <select id="sel-year">
+          <option value="2025">2025학년도</option>
+          <option value="2024">2024학년도</option>
+          <option value="2023">2023학년도</option>
+          <option value="2022">2022학년도</option>
+          <option value="2021">2021학년도</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>현재 학년</label>
+        <select id="sel-grade">
+          <option value="1">1학년</option>
+          <option value="2">2학년</option>
+          <option value="3">3학년</option>
+          <option value="4">4학년</option>
+        </select>
+      </div>
+      <button class="btn-primary" onclick="startApp()">시작하기 →</button>
+      <p class="onboard-note">입력 데이터는 이 기기에만 저장되며 외부로 전송되지 않습니다.<br>충북대학교 2025학년도 교육과정 기준</p>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="screen-main" class="screen">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-icon">C</div>
+        <div>
+          <h1>졸업요건 시뮬레이터</h1>
+          <div class="topbar-meta" id="user-label"></div>
+        </div>
+      </div>
+      <button class="btn-sm" onclick="resetApp()">← 처음으로</button>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="showTab('dash',this)">📊 대시보드</div>
+      <div class="tab" onclick="showTab('courses',this)">📚 과목 관리</div>
+      <div class="tab" onclick="showTab('planner',this)">🗓 수강 계획</div>
+      <div class="tab" onclick="showTab('extra',this)">✅ 비교과</div>
+    </div>
+
+    <div id="tab-dash" class="tab-content active">
+      <div class="dash-section">
+        <div class="section-title">이수 현황 요약</div>
+        <div class="metric-row">
+          <div class="metric">
+            <div class="metric-label">총 이수학점</div>
+            <div class="metric-val" id="m-total">0<span>학점</span></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">졸업 필요학점</div>
+            <div class="metric-val" id="m-req">130<span>학점</span></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">잔여학점</div>
+            <div class="metric-val" id="m-remain">130<span>학점</span></div>
+          </div>
+        </div>
+        <div class="section-title">영역별 달성 현황</div>
+        <div class="area-grid" id="area-cards"></div>
+      </div>
+      <div class="dash-section" id="urgent-section" style="display:none">
+        <div class="section-title" style="color:var(--c-danger)">⚠ 긴급 — 즉시 확인 필요</div>
+        <div class="urgent-list" id="urgent-list"></div>
+      </div>
+      <div style="height:64px"></div>
+    </div>
+
+    <div id="tab-courses" class="tab-content">
+      <div class="course-panel">
+        <div class="search-row">
+          <input type="text" id="course-search" placeholder="과목명 검색..." oninput="renderCourses()">
+          <select id="course-filter-type" onchange="renderCourses()">
+            <option value="all">전체</option>
+            <option value="전필">전공필수</option>
+            <option value="전선">전공선택</option>
+            <option value="교양">교양</option>
+          </select>
+        </div>
+        <div class="course-list" id="course-list"></div>
+      </div>
+      <div style="height:64px"></div>
+    </div>
+
+    <div id="tab-planner" class="tab-content">
+      <div class="planner-panel">
+        <div class="section-title">수강 계획 추가 (What-if 시뮬레이션)</div>
+        <p style="font-size:12px;color:var(--c-text-sub);margin-bottom:10px;line-height:1.5">과목을 추가하면 졸업요건이 어떻게 달라지는지 미리 확인할 수 있어요.</p>
+        <div class="plan-add-row">
+          <select id="plan-select"><option value="">— 과목 선택 —</option></select>
+          <button class="btn-add" onclick="addToPlan()">+ 추가</button>
+        </div>
+        <div id="plan-list"></div>
+        <div id="whatif-compare"></div>
+      </div>
+      <div style="height:64px"></div>
+    </div>
+
+    <div id="tab-extra" class="tab-content">
+      <div class="extra-panel">
+        <div class="section-title">비교과 요건</div>
+        <p style="font-size:12px;color:var(--c-text-sub);margin-bottom:12px;line-height:1.5">졸업에 필요한 비교과 항목을 체크하세요.</p>
+        <div id="extra-list"></div>
+      </div>
+      <div style="height:64px"></div>
+    </div>
+
+    <div class="summary-bar">
+      <div class="summary-item"><div class="val" id="sb-total">0</div><div class="lbl">이수학점</div></div>
+      <div class="divider-v"></div>
+      <div class="summary-item"><div class="val" id="sb-major">0/0</div><div class="lbl">전공</div></div>
+      <div class="divider-v"></div>
+      <div class="summary-item"><div class="val" id="sb-gen">0/30</div><div class="lbl">교양</div></div>
+      <div class="divider-v"></div>
+      <div class="summary-item"><div class="val" id="sb-req">0</div><div class="lbl">전공필수</div></div>
+      <div class="grad-status not" id="grad-status">요건 미충족</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {
+  biz:{
+    name:"경영학부",totalRequired:130,majorRequired:54,majorReqCredits:18,majorSelRequired:36,genRequired:30,
+    requiredCourses:[
+      {code:"6210001",name:"회계원리",credits:3,year:1,sem:"1,2",category:"전필"},
+      {code:"6210002",name:"원가회계",credits:3,year:2,sem:"1,2",category:"전필"},
+      {code:"6210003",name:"마케팅관리론",credits:3,year:2,sem:"1,2",category:"전필"},
+      {code:"6210004",name:"재무관리",credits:3,year:2,sem:"1,2",category:"전필",prereq:"경제학원론"},
+      {code:"6210064",name:"생산관리(캡스톤디자인)",credits:3,year:3,sem:"1,2",category:"전필",prereq:"경영통계"},
+      {code:"6210038",name:"인적자원관리",credits:3,year:3,sem:"1,2",category:"전필",prereq:"경영학원론"},
+    ],
+    electiveCourses:[
+      {code:"6210008",name:"경제학원론",credits:3,year:1,sem:"1,2",category:"전선"},
+      {code:"6210007",name:"경영학원론",credits:3,year:1,sem:"1,2",category:"전선"},
+      {code:"6210010",name:"경영통계",credits:3,year:2,sem:"1",category:"전선"},
+      {code:"6210012",name:"조직행동론",credits:3,year:2,sem:"1",category:"전선"},
+      {code:"6210037",name:"회사법",credits:3,year:2,sem:"1",category:"전선"},
+      {code:"6210040",name:"중급회계Ⅰ",credits:3,year:2,sem:"1",category:"전선"},
+      {code:"6210045",name:"증권시장",credits:3,year:2,sem:"1",category:"전선"},
+      {code:"6210014",name:"관리회계",credits:3,year:2,sem:"2",category:"전선"},
+      {code:"6210015",name:"계량경영분석",credits:3,year:2,sem:"2",category:"전선"},
+      {code:"6210016",name:"소비자행동론",credits:3,year:2,sem:"2",category:"전선"},
+      {code:"6210072",name:"경영조직론",credits:3,year:2,sem:"2",category:"전선"},
+      {code:"6210078",name:"전산세무회계",credits:3,year:2,sem:"2",category:"전선"},
+      {code:"6210041",name:"중급회계Ⅱ",credits:3,year:2,sem:"2",category:"전선"},
+      {code:"6210013",name:"고급회계",credits:3,year:3,sem:"1",category:"전선"},
+      {code:"6210018",name:"세법개론",credits:3,year:3,sem:"1",category:"전선"},
+      {code:"6210063",name:"마케팅조사론",credits:3,year:3,sem:"1",category:"전선"},
+      {code:"6210021",name:"투자론",credits:3,year:3,sem:"1",category:"전선"},
+      {code:"6210022",name:"국제경영학",credits:3,year:3,sem:"1",category:"전선"},
+      {code:"6210023",name:"세무회계",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6210024",name:"회계감사",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6210033",name:"경영정보시스템",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6210073",name:"파생상품론(캡스톤디자인)",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6210074",name:"커뮤니케이션과 협상론(캡스톤디자인)",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6210066",name:"유통경영론(캡스톤디자인)",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6210047",name:"서비스운영관리",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6210077",name:"비즈니스모델혁신(캡스톤디자인)",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6210067",name:"전략적 관리회계(캡스톤디자인)",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6210035",name:"품질경영",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6210068",name:"경영전략론(캡스톤디자인)",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6210042",name:"고용관계론",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6210070",name:"광고론(캡스톤디자인)",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6210079",name:"재무제표분석",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6210080",name:"회계학특강",credits:3,year:4,sem:"2",category:"전선"},
+      {code:"6210044",name:"기업윤리",credits:3,year:4,sem:"2",category:"전선"},
+      {code:"6210076",name:"경영분석",credits:3,year:4,sem:"2",category:"전선"},
+    ]
+  },
+  ib:{
+    name:"국제경영학과",totalRequired:130,majorRequired:54,majorReqCredits:18,majorSelRequired:36,genRequired:30,
+    requiredCourses:[
+      {code:"6209035",name:"회계원리",credits:3,year:1,sem:"1,2",category:"전필"},
+      {code:"6209101",name:"글로벌경영",credits:3,year:2,sem:"1,2",category:"전필",prereq:"글로벌비즈니스의 이해"},
+      {code:"6209077",name:"재무관리",credits:3,year:2,sem:"1,2",category:"전필",prereq:"경영통계학"},
+      {code:"6209097",name:"인적자원관리",credits:3,year:2,sem:"1,2",category:"전필"},
+      {code:"6209112",name:"마케팅관리(캡스톤디자인)",credits:3,year:3,sem:"1,2",category:"전필"},
+      {code:"6209083",name:"경영전략",credits:3,year:3,sem:"1,2",category:"전필",prereq:"경영학원론"},
+    ],
+    electiveCourses:[
+      {code:"6209100",name:"글로벌비즈니스의 이해",credits:3,year:1,sem:"1,2",category:"전선"},
+      {code:"6209044",name:"경제학원론",credits:3,year:1,sem:"1,2",category:"전선"},
+      {code:"6209075",name:"경영학원론",credits:3,year:1,sem:"1,2",category:"전선"},
+      {code:"6209074",name:"경영통계학",credits:3,year:1,sem:"1,2",category:"전선"},
+      {code:"6209078",name:"e-비즈니스론",credits:3,year:2,sem:"1,2",category:"전선"},
+      {code:"6209024",name:"미시경제이론",credits:3,year:2,sem:"1",category:"전선"},
+      {code:"6209057",name:"국제상무론",credits:3,year:2,sem:"1",category:"전선"},
+      {code:"6209080",name:"글로벌 고객의 이해",credits:3,year:2,sem:"1",category:"전선"},
+      {code:"6209807",name:"관리회계",credits:3,year:2,sem:"1",category:"전선"},
+      {code:"6209036",name:"금융기관론",credits:3,year:2,sem:"2",category:"전선"},
+      {code:"6209001",name:"거시경제이론",credits:3,year:2,sem:"2",category:"전선"},
+      {code:"6209804",name:"게임이론과 경영",credits:3,year:2,sem:"2",category:"전선"},
+      {code:"6209805",name:"글로벌e무역",credits:3,year:2,sem:"2",category:"전선"},
+      {code:"6209806",name:"원가회계",credits:3,year:2,sem:"2",category:"전선"},
+      {code:"6209084",name:"글로벌기업사례",credits:3,year:3,sem:"1",category:"전선"},
+      {code:"6209113",name:"물류 및 운송론(캡스톤디자인)",credits:3,year:3,sem:"1",category:"전선"},
+      {code:"6209102",name:"글로벌재무론",credits:3,year:3,sem:"1",category:"전선"},
+      {code:"6209087",name:"글로벌 중국시장의 이해",credits:3,year:3,sem:"1",category:"전선"},
+      {code:"6209093",name:"해외투자론",credits:3,year:3,sem:"1",category:"전선"},
+      {code:"6209109",name:"FTA이해와 무역환경",credits:3,year:3,sem:"1",category:"전선"},
+      {code:"6209808",name:"해외수출시장진출론",credits:3,year:3,sem:"1",category:"전선"},
+      {code:"6209006",name:"국제금융론",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6209042",name:"국제물류 및 운송론",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6209089",name:"지역연구Ⅰ:유럽",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6209090",name:"국제비즈니스커뮤니케이션",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6209114",name:"글로벌벤처기업전략(캡스톤디자인)",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6209092",name:"글로벌경제론",credits:3,year:3,sem:"2",category:"전선",prereq:"경제학원론"},
+      {code:"6209009",name:"국제마케팅",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6209111",name:"글로벌 리더십 전략",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6209103",name:"글로벌전략경영",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6209110",name:"FTA 수출입실무",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6209065",name:"국제경영세미나",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6209071",name:"지역연구Ⅱ:미주",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6209802",name:"중국연구세미나",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6209803",name:"트리즈와 창조경영",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6209105",name:"글로벌마케팅세미나",credits:3,year:4,sem:"2",category:"전선"},
+      {code:"6209073",name:"지역연구Ⅲ:아시아",credits:3,year:4,sem:"2",category:"전선"},
+      {code:"6209046",name:"국제통상론",credits:3,year:4,sem:"2",category:"전선"},
+      {code:"6209099",name:"글로벌기업의윤리",credits:3,year:4,sem:"2",category:"전선"},
+    ]
+  },
+  mis:{
+    name:"경영정보학과",totalRequired:130,majorRequired:63,majorReqCredits:30,majorSelRequired:33,genRequired:30,
+    requiredCourses:[
+      {code:"6208028",name:"회계원리",credits:3,year:1,sem:"1,2",category:"전필"},
+      {code:"6208035",name:"경영통계학",credits:3,year:1,sem:"1,2",category:"전필"},
+      {code:"6208033",name:"데이터베이스시스템",credits:3,year:2,sem:"1,2",category:"전필"},
+      {code:"6208019",name:"재무관리",credits:3,year:2,sem:"1,2",category:"전필"},
+      {code:"6208005",name:"계량경영학",credits:3,year:2,sem:"1,2",category:"전필"},
+      {code:"6208069",name:"프로그래밍언어",credits:3,year:2,sem:"1,2",category:"전필"},
+      {code:"6208004",name:"경영정보시스템",credits:3,year:2,sem:"1,2",category:"전필"},
+      {code:"6208039",name:"생산관리",credits:3,year:3,sem:"1",category:"전필"},
+      {code:"6208040",name:"정보통신경영",credits:3,year:3,sem:"1,2",category:"전필"},
+      {code:"6208813",name:"시스템 분석 및 설계",credits:3,year:3,sem:"1,2",category:"전필"},
+    ],
+    electiveCourses:[
+      {code:"6208003",name:"경영학원론",credits:3,year:1,sem:"1",category:"전선"},
+      {code:"6208066",name:"비즈니스 커뮤니케이션 실무",credits:3,year:1,sem:"1",category:"전선"},
+      {code:"6208063",name:"경영과 정보기술",credits:3,year:1,sem:"2",category:"전선"},
+      {code:"6208007",name:"마케팅관리론",credits:3,year:2,sem:"1",category:"전선"},
+      {code:"6208024",name:"조직행동론",credits:3,year:2,sem:"2",category:"전선"},
+      {code:"6208815",name:"데이터 비즈니스",credits:3,year:2,sem:"2",category:"전선"},
+      {code:"6208811",name:"창의적 사고와 디지털 비즈니스",credits:3,year:2,sem:"2",category:"전선"},
+      {code:"6208820",name:"데이터 분석 프로그래밍",credits:3,year:2,sem:"2",category:"전선",prereq:"프로그래밍언어"},
+      {code:"6208804",name:"객체지향 응용소프트웨어 설계",credits:3,year:3,sem:"1",category:"전선"},
+      {code:"6208042",name:"ERP전략과 실천",credits:3,year:3,sem:"1",category:"전선"},
+      {code:"6208814",name:"데이터마이닝(캡스톤디자인)",credits:3,year:3,sem:"1",category:"전선"},
+      {code:"6208808",name:"디지털산업론",credits:3,year:3,sem:"1",category:"전선"},
+      {code:"6208044",name:"공급사슬관리론",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6208816",name:"인공지능 활용",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6208807",name:"비즈니스 프로세스 관리(캡스톤디자인)",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6208818",name:"MIS 강독",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6208810",name:"인공지능 경영(캡스톤디자인)",credits:3,year:3,sem:"2",category:"전선"},
+      {code:"6208819",name:"개인정보영향평가및관리체계",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6208046",name:"e-비즈니스론",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6208047",name:"정보보호관리",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6208809",name:"데이터지식경영(캡스톤디자인)",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6208017",name:"경영 AI 프로젝트",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6208080",name:"영업 및 운영계획론",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6208043",name:"비즈니스 인텔리전스",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6208038",name:"비즈니스 프로그래밍",credits:3,year:4,sem:"1",category:"전선"},
+      {code:"6208054",name:"기술경영론(캡스톤디자인)",credits:3,year:4,sem:"2",category:"전선"},
+      {code:"6208057",name:"ERP구축 프로젝트",credits:3,year:4,sem:"2",category:"전선"},
+      {code:"6208049",name:"프로젝트관리",credits:3,year:4,sem:"2",category:"전선"},
+      {code:"6208055",name:"의사결정론",credits:3,year:4,sem:"2",category:"전선"},
+      {code:"6208812",name:"고급 비즈니스 프로그래밍(캡스톤디자인)",credits:3,year:4,sem:"2",category:"전선"},
+    ]
+  }
+};
+
+const GEN_COURSES=[
+  {code:"0912001",name:"대학 글쓰기",credits:3,area:"개신기초교양",subarea:"의사소통"},
+  {code:"0912002",name:"글쓰기와 발표",credits:3,area:"개신기초교양",subarea:"의사소통"},
+  {code:"0911001",name:"역사와 비판적 사고",credits:3,area:"개신기초교양",subarea:"인성과 비판적 사고"},
+  {code:"0911002",name:"차이와 비판적 사고",credits:3,area:"개신기초교양",subarea:"인성과 비판적 사고"},
+  {code:"0913001",name:"ACTION ENGLISH(영어Ⅱ)",credits:3,area:"개신기초교양",subarea:"영어"},
+  {code:"0913002",name:"영어읽기와 토론(영어Ⅰ)",credits:3,area:"개신기초교양",subarea:"영어"},
+  {code:"0914001",name:"컴퓨팅 사고력 기르기",credits:3,area:"개신기초교양",subarea:"정보문해"},
+  {code:"0914002",name:"기초컴퓨터프로그래밍",credits:3,area:"개신기초교양",subarea:"정보문해"},
+  {code:"0914003",name:"응용컴퓨터프로그래밍",credits:3,area:"개신기초교양",subarea:"정보문해"},
+  {code:"0914006",name:"정보기술 프로그래밍(Python)",credits:3,area:"개신기초교양",subarea:"정보문해"},
+  {code:"0914007",name:"인공지능 활용력 기르기",credits:3,area:"개신기초교양",subarea:"정보문해"},
+  {code:"0921001",name:"과학글쓰기",credits:3,area:"일반교양",subarea:"인간과 문화"},
+  {code:"0921003",name:"문학의이해",credits:3,area:"일반교양",subarea:"인간과 문화"},
+  {code:"0921004",name:"중국문화의이해",credits:3,area:"일반교양",subarea:"인간과 문화"},
+  {code:"0921022",name:"생활속의철학",credits:3,area:"일반교양",subarea:"인간과 문화"},
+  {code:"0921026",name:"논리와 비판적 사고",credits:3,area:"일반교양",subarea:"인간과 문화"},
+  {code:"0921029",name:"철학고전읽기",credits:3,area:"일반교양",subarea:"인간과 문화"},
+  {code:"0921043",name:"영화 속의 철학",credits:3,area:"일반교양",subarea:"인간과 문화"},
+  {code:"0921058",name:"어른 심리여행 안내서",credits:3,area:"일반교양",subarea:"인간과 문화"},
+  {code:"0921013",name:"사랑과 문화",credits:3,area:"일반교양",subarea:"인간과 문화"},
+  {code:"0921014",name:"한국 대중문화의 이해",credits:3,area:"일반교양",subarea:"인간과 문화"},
+  {code:"0921015",name:"시 읽기와 마음 가꾸기",credits:3,area:"일반교양",subarea:"인간과 문화"},
+  {code:"0921025",name:"대중문화와 예술의 이해",credits:3,area:"일반교양",subarea:"인간과 문화"},
+  {code:"0922001",name:"한국사의이해",credits:3,area:"일반교양",subarea:"사회와 역사"},
+  {code:"0922002",name:"한국근현대사의이해",credits:3,area:"일반교양",subarea:"사회와 역사"},
+  {code:"0922004",name:"서양문화사",credits:3,area:"일반교양",subarea:"사회와 역사"},
+  {code:"0922012",name:"일상생활의심리학",credits:3,area:"일반교양",subarea:"사회와 역사"},
+  {code:"0922014",name:"생활과법",credits:3,area:"일반교양",subarea:"사회와 역사"},
+  {code:"0922027",name:"신용관리와 소비생활",credits:3,area:"일반교양",subarea:"사회와 역사"},
+  {code:"0922030",name:"쉽고 재미있는 회계",credits:3,area:"일반교양",subarea:"사회와 역사"},
+  {code:"0922032",name:"생활 속의 경제학",credits:3,area:"일반교양",subarea:"사회와 역사"},
+  {code:"0922036",name:"현대사회의 범죄와 형벌",credits:3,area:"일반교양",subarea:"사회와 역사"},
+  {code:"0922041",name:"행복한 소비, 윤리소비",credits:3,area:"일반교양",subarea:"사회와 역사"},
+  {code:"0922042",name:"기업과 증권시장의 이해",credits:3,area:"일반교양",subarea:"사회와 역사"},
+  {code:"0922043",name:"근현대의 역사와 인물",credits:3,area:"일반교양",subarea:"사회와 역사"},
+  {code:"0922060",name:"법과 정의",credits:3,area:"일반교양",subarea:"사회와 역사"},
+  {code:"0923001",name:"지구와환경",credits:3,area:"일반교양",subarea:"자연과 과학"},
+  {code:"0923004",name:"도시와건축",credits:3,area:"일반교양",subarea:"자연과 과학"},
+  {code:"0923006",name:"우주로의여행",credits:3,area:"일반교양",subarea:"자연과 과학"},
+  {code:"0923008",name:"알기 쉬운 우리 몸의 기능",credits:3,area:"일반교양",subarea:"자연과 과학"},
+  {code:"0923012",name:"자연과 행복",credits:3,area:"일반교양",subarea:"자연과 과학"},
+  {code:"0923013",name:"현대산업사회와환경문제",credits:3,area:"일반교양",subarea:"자연과 과학"},
+  {code:"0923016",name:"인간과 기계문명",credits:3,area:"일반교양",subarea:"자연과 과학"},
+  {code:"0923017",name:"문화로 즐기는 음식",credits:3,area:"일반교양",subarea:"자연과 과학"},
+  {code:"0923025",name:"신체활동과스트레스",credits:3,area:"일반교양",subarea:"자연과 과학"},
+  {code:"0923026",name:"스포츠와건강",credits:3,area:"일반교양",subarea:"자연과 과학"},
+  {code:"0931001",name:"4차 산업혁명과 융합기술",credits:3,area:"확대교양",subarea:"미래융복합"},
+  {code:"0931010",name:"알기 쉬운 인문학과 자연과학의 만남",credits:3,area:"확대교양",subarea:"미래융복합"},
+  {code:"0931012",name:"공부에 대한 공부",credits:3,area:"확대교양",subarea:"미래융복합"},
+  {code:"0931013",name:"미래자동차혁명",credits:3,area:"확대교양",subarea:"미래융복합"},
+  {code:"0931016",name:"산업과 기술의 사회사",credits:3,area:"확대교양",subarea:"미래융복합"},
+  {code:"0931018",name:"창의적 솔루션을 위한 융합디자인",credits:3,area:"확대교양",subarea:"미래융복합"},
+  {code:"0931019",name:"AI 융합 시대의 지식과 교육",credits:3,area:"확대교양",subarea:"미래융복합"},
+  {code:"0931020",name:"배터리 속 소재 이야기",credits:3,area:"확대교양",subarea:"미래융복합"},
+  {code:"0931021",name:"이차전지와 인공지능",credits:3,area:"확대교양",subarea:"미래융복합"},
+  {code:"0932001",name:"중국어Ⅰ",credits:3,area:"확대교양",subarea:"국제화"},
+  {code:"0932002",name:"중국어Ⅱ",credits:3,area:"확대교양",subarea:"국제화"},
+  {code:"0932003",name:"독일어Ⅰ",credits:3,area:"확대교양",subarea:"국제화"},
+  {code:"0932004",name:"독일어Ⅱ",credits:3,area:"확대교양",subarea:"국제화"},
+  {code:"0932005",name:"프랑스어Ⅰ",credits:3,area:"확대교양",subarea:"국제화"},
+  {code:"0932015",name:"영어청취력",credits:3,area:"확대교양",subarea:"국제화"},
+  {code:"0932016",name:"영어회화",credits:3,area:"확대교양",subarea:"국제화"},
+  {code:"0932017",name:"실용영문법",credits:3,area:"확대교양",subarea:"국제화"},
+  {code:"0932018",name:"토익 듣기와 읽기",credits:3,area:"확대교양",subarea:"국제화"},
+  {code:"0932027",name:"국제개발협력의 이해",credits:3,area:"확대교양",subarea:"국제화"},
+  {code:"0933007",name:"특강한국사",credits:3,area:"확대교양",subarea:"진로취업"},
+  {code:"0933008",name:"생활 속의 창업아이디어",credits:3,area:"확대교양",subarea:"진로취업"},
+  {code:"0933011",name:"창업옴니버스",credits:3,area:"확대교양",subarea:"진로취업"},
+  {code:"0933012",name:"영화로 영어공부하기",credits:3,area:"확대교양",subarea:"진로취업"},
+  {code:"0933017",name:"진로탐색과 진로설정(인문·사회계열)",credits:3,area:"확대교양",subarea:"진로취업"},
+  {code:"0933019",name:"직업과 사회진출(인문·사회계열)",credits:3,area:"확대교양",subarea:"진로취업"},
+  {code:"0933021",name:"알기 쉬운 기업 살림살이",credits:3,area:"확대교양",subarea:"진로취업"},
+  {code:"0934002",name:"미술의이론과감상",credits:3,area:"확대교양",subarea:"예술과 체육"},
+  {code:"0934003",name:"음악의이론과감상",credits:3,area:"확대교양",subarea:"예술과 체육"},
+  {code:"0934005",name:"음악과 인성",credits:3,area:"확대교양",subarea:"예술과 체육"},
+  {code:"0934008",name:"축구의이론과실기",credits:3,area:"확대교양",subarea:"예술과 체육"},
+  {code:"0934009",name:"농구의이론과실기",credits:3,area:"확대교양",subarea:"예술과 체육"},
+  {code:"0934010",name:"테니스의이론과실기",credits:3,area:"확대교양",subarea:"예술과 체육"},
+  {code:"0934012",name:"배드민턴의이론과실기",credits:3,area:"확대교양",subarea:"예술과 체육"},
+  {code:"0934013",name:"수영의이론과실기",credits:3,area:"확대교양",subarea:"예술과 체육"},
+  {code:"0934017",name:"생활속의호신술",credits:3,area:"확대교양",subarea:"예술과 체육"},
+  {code:"0934019",name:"골프스윙의 ABC",credits:3,area:"확대교양",subarea:"예술과 체육"},
+  {code:"0934020",name:"요가와 필라테스",credits:3,area:"확대교양",subarea:"예술과 체육"},
+];
+
+let state={dept:null,year:null,grade:null,completed:{},planCourses:[],extra:{thesis:false,counseling:0,career:false}};
+
+function saveState(){try{localStorage.setItem('cbnu_sim',JSON.stringify(state));}catch(e){}}
+function loadState(){try{const s=localStorage.getItem('cbnu_sim');if(s){state=JSON.parse(s);}}catch(e){}}
+
+function startApp(){
+  state.dept=document.getElementById('sel-dept').value;
+  state.year=document.getElementById('sel-year').value;
+  state.grade=parseInt(document.getElementById('sel-grade').value);
+  saveState();
+  document.getElementById('user-label').textContent=DATA[state.dept].name+' · '+state.year+'학번 · '+state.grade+'학년';
+  document.getElementById('screen-onboard').classList.remove('active');
+  document.getElementById('screen-main').classList.add('active');
+  initPlanSelect();
+  renderAll();
+}
+
+function resetApp(){
+  if(!confirm('초기화하면 모든 이수 데이터가 삭제됩니다. 계속하시겠습니까?')) return;
+  state={dept:null,year:null,grade:null,completed:{},planCourses:[],extra:{thesis:false,counseling:0,career:false}};
+  saveState();
+  document.getElementById('screen-onboard').classList.add('active');
+  document.getElementById('screen-main').classList.remove('active');
+}
+
+function showTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+  if(id==='courses') renderCourses();
+  if(id==='planner') renderPlanner();
+  if(id==='extra') renderExtra();
+}
+
+function getAllCourses(){
+  const d=DATA[state.dept];
+  return [...d.requiredCourses,...d.electiveCourses,...GEN_COURSES];
+}
+
+function computeStats(includePlan=false){
+  const d=DATA[state.dept];
+  const done=Object.keys(state.completed).filter(k=>state.completed[k]);
+  const plan=includePlan?state.planCourses.filter(c=>!state.completed[c]):[];
+  const active=[...done,...plan];
+  const all=getAllCourses();
+  const map={};all.forEach(c=>map[c.code]=c);
+
+  let majReq=0,majSel=0,genBasic=0,genNormal=0,genExp=0,free=0;
+  const genBasicAreas={'인성과 비판적 사고':0,'의사소통':0,'영어':0,'정보문해':0};
+  const genNormalAreas={'인간과 문화':0,'사회와 역사':0,'자연과 과학':0};
+
+  active.forEach(code=>{
+    const c=map[code];if(!c)return;
+    if(c.category==='전필') majReq+=c.credits;
+    else if(c.category==='전선') majSel+=c.credits;
+    else if(c.area==='개신기초교양'){
+      genBasic+=c.credits;
+      if(genBasicAreas[c.subarea]!==undefined) genBasicAreas[c.subarea]+=c.credits;
+    } else if(c.area==='일반교양'){
+      genNormal+=c.credits;
+      if(genNormalAreas[c.subarea]!==undefined) genNormalAreas[c.subarea]+=c.credits;
+    } else if(c.area==='확대교양') genExp+=c.credits;
+    else free+=c.credits;
+  });
+
+  const totalMaj=majReq+majSel;
+  const totalGen=genBasic+genNormal+genExp;
+  const total=totalMaj+totalGen+free;
+  const missingReq=d.requiredCourses.filter(c=>!state.completed[c.code]&&!(includePlan&&state.planCourses.includes(c.code)));
+  const genBasicOk=Object.values(genBasicAreas).every(v=>v>=3);
+  const genNormalOk=Object.values(genNormalAreas).every(v=>v>=3);
+
+  return{majReq,majSel,totalMaj,genBasic,genNormal,genExp,totalGen,free,total,
+    genBasicAreas,genNormalAreas,missingReq,genBasicOk,genNormalOk,
+    majorReqCredits:d.majorReqCredits,majorSelRequired:d.majorSelRequired,
+    totalRequired:d.totalRequired,majorRequired:d.majorRequired,genRequired:d.genRequired};
+}
+
+function getStatus(got,need){
+  const p=need>0?got/need:1;
+  return p>=1?'ok':p>=0.6?'caution':'urgent';
+}
+
+function renderDash(){
+  const s=computeStats();
+  document.getElementById('m-total').innerHTML=s.total+'<span>학점</span>';
+  document.getElementById('m-req').innerHTML=s.totalRequired+'<span>학점</span>';
+  document.getElementById('m-remain').innerHTML=Math.max(0,s.totalRequired-s.total)+'<span>학점</span>';
+
+  const areas=[
+    {name:'전공필수',got:s.majReq,need:s.majorReqCredits,hint:s.missingReq.length>0?s.missingReq[0].name+' 등 미이수':'전공필수 전원 이수'},
+    {name:'전공선택',got:s.majSel,need:s.majorSelRequired,hint:'전공선택 과목'},
+    {name:'개신기초교양',got:s.genBasic,need:12,hint:s.genBasicOk?'영역별 3학점 충족':'일부 분야 부족'},
+    {name:'일반교양',got:s.genNormal,need:12,hint:s.genNormalOk?'3개 분야 이수 완료':'일부 분야 이수 필요'},
+    {name:'확대교양',got:s.genExp,need:6,hint:'6학점 이상 이수'},
+    {name:'총 졸업학점',got:s.total,need:s.totalRequired,hint:'잔여 '+Math.max(0,s.totalRequired-s.total)+'학점'},
+  ];
+
+  document.getElementById('area-cards').innerHTML=areas.map(a=>{
+    const st=getStatus(a.got,a.need);
+    const pct=Math.min(100,a.need>0?Math.round(a.got/a.need*100):100);
+    return`<div class="area-card ${st}">
+      <div class="area-name">${a.name}<span class="badge ${st}">${st==='ok'?'여유':st==='caution'?'주의':'긴급'}</span></div>
+      <div class="progress-track"><div class="progress-bar ${st}" style="width:${pct}%"></div></div>
+      <div class="area-nums"><span>${a.got} / ${a.need}학점</span><span>${pct}%</span></div>
+      <div style="font-size:11px;color:var(--c-text-hint);margin-top:3px">${a.hint}</div>
+    </div>`;
+  }).join('');
+
+  const urgents=[];
+  s.missingReq.forEach(c=>urgents.push('전공필수 미이수: <b>'+c.name+'</b>'+(c.prereq?' (선수과목: '+c.prereq+')':' ('+c.year+'학년)')));
+  ['인성과 비판적 사고','의사소통','영어','정보문해'].forEach(a=>{
+    if(s.genBasicAreas[a]<3) urgents.push('개신기초교양 <b>'+a+'</b> 분야 부족 ('+s.genBasicAreas[a]+'/3학점)');
+  });
+  ['인간과 문화','사회와 역사','자연과 과학'].forEach(a=>{
+    if(s.genNormalAreas[a]<3) urgents.push('일반교양 <b>'+a+'</b> 분야 미이수');
+  });
+  if(!state.extra.thesis) urgents.push('졸업 논문 미신청 — 졸업 학기 전 처리 필요');
+  if(state.extra.counseling<4) urgents.push('평생사제 상담 부족 ('+state.extra.counseling+'/4회)');
+
+  const usec=document.getElementById('urgent-section');
+  const ulist=document.getElementById('urgent-list');
+  if(urgents.length>0){
+    usec.style.display='block';
+    ulist.innerHTML=urgents.map(u=>`<div class="urgent-item"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>${u}</span></div>`).join('');
+  } else {
+    usec.style.display='none';
+  }
+  updateBar(s);
+}
+
+function updateBar(s){
+  document.getElementById('sb-total').textContent=s.total;
+  document.getElementById('sb-major').textContent=s.totalMaj+'/'+s.majorRequired;
+  document.getElementById('sb-gen').textContent=s.totalGen+'/30';
+  document.getElementById('sb-req').textContent=s.majReq+'/'+s.majorReqCredits;
+  const g=document.getElementById('grad-status');
+  const ok=s.total>=s.totalRequired&&s.majReq>=s.majorReqCredits&&s.majSel>=s.majorSelRequired&&s.totalGen>=30&&s.genBasicOk&&s.genNormalOk;
+  const close=s.total>=s.totalRequired*0.65;
+  g.textContent=ok?'졸업 가능':close?'진행 중':'미충족';
+  g.className='grad-status '+(ok?'ok':close?'close':'not');
+}
+
+function renderCourses(){
+  const search=document.getElementById('course-search').value.toLowerCase();
+  const tf=document.getElementById('course-filter-type').value;
+  const all=getAllCourses();
+  const filtered=all.filter(c=>{
+    if(!c.name.toLowerCase().includes(search)) return false;
+    if(tf==='전필') return c.category==='전필';
+    if(tf==='전선') return c.category==='전선';
+    if(tf==='교양') return !!c.area;
+    return true;
+  });
+  const list=document.getElementById('course-list');
+  if(!filtered.length){list.innerHTML='<div class="empty-msg">검색 결과가 없습니다</div>';return;}
+  list.innerHTML=filtered.map(c=>{
+    const done=!!state.completed[c.code];
+    const inPlan=state.planCourses.includes(c.code);
+    const isReq=c.category==='전필';
+    const label=isReq?'필수':c.category==='전선'?'전선':c.area==='개신기초교양'?'기초':c.area==='일반교양'?'일반교양':c.area==='확대교양'?'확대교양':'일반선택';
+    const cls=isReq?'req':c.category==='전선'?'sel':'gen';
+    const subinfo=c.prereq?'선수: '+c.prereq:c.year?c.year+'학년 '+c.sem+'학기':c.subarea||'';
+    return`<div class="course-row${done?' completed':''}">
+      <div class="course-check${done?' checked':''}" onclick="toggleCourse('${c.code}')" title="${done?'이수 취소':'이수 완료'}">
+        ${done?`<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`:''}
+      </div>
+      <span class="course-badge ${cls}">${label}</span>
+      <div class="course-name">${c.name}${subinfo?'<small>'+subinfo+'</small>':''}${inPlan&&!done?'<small style="color:var(--c-primary)">수강 계획 중</small>':''}
+      </div>
+      <div class="course-credits">${c.credits}학점</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleCourse(code){
+  state.completed[code]=!state.completed[code];
+  saveState();
+  renderAll();
+}
+
+function renderAll(){
+  renderDash();
+  const activeTab=document.querySelector('.tab-content.active');
+  if(activeTab){
+    const id=activeTab.id.replace('tab-','');
+    if(id==='courses') renderCourses();
+    if(id==='planner') renderPlanner();
+    if(id==='extra') renderExtra();
+  }
+}
+
+function initPlanSelect(){
+  const d=DATA[state.dept];
+  const all=[...d.requiredCourses,...d.electiveCourses,...GEN_COURSES];
+  document.getElementById('plan-select').innerHTML='<option value="">— 과목 선택 —</option>'+
+    all.map(c=>'<option value="'+c.code+'">['+c.credits+'학점] '+c.name+'</option>').join('');
+}
+
+function addToPlan(){
+  const sel=document.getElementById('plan-select');
+  const code=sel.value;if(!code) return;
+  if(state.planCourses.includes(code)){alert('이미 추가된 과목입니다.');return;}
+  if(state.completed[code]){alert('이미 이수 완료한 과목입니다.');return;}
+  state.planCourses.push(code);
+  sel.value='';saveState();renderPlanner();renderDash();
+}
+
+function removeFromPlan(code){
+  state.planCourses=state.planCourses.filter(c=>c!==code);
+  saveState();renderPlanner();renderDash();
+}
+
+function renderPlanner(){
+  const all=getAllCourses();const map={};all.forEach(c=>map[c.code]=c);
+  const list=document.getElementById('plan-list');
+  list.innerHTML=state.planCourses.length===0
+    ?'<div class="plan-empty">위에서 과목을 추가하면<br>졸업요건 변화를 실시간으로 비교할 수 있습니다</div>'
+    :state.planCourses.map(code=>{
+      const c=map[code];if(!c) return'';
+      return`<div class="plan-item">
+        <div class="plan-item-name">${c.name}</div>
+        <div class="plan-item-credits">${c.credits}학점</div>
+        <button class="btn-remove" onclick="removeFromPlan('${code}')" title="제거">✕</button>
+      </div>`;
+    }).join('');
+
+  const sCur=computeStats(false);const sPlan=computeStats(true);
+  const areas=[
+    {name:'전공필수',cur:sCur.majReq,plan:sPlan.majReq,need:sCur.majorReqCredits},
+    {name:'전공선택',cur:sCur.majSel,plan:sPlan.majSel,need:sCur.majorSelRequired},
+    {name:'교양',cur:sCur.totalGen,plan:sPlan.totalGen,need:30},
+    {name:'총계',cur:sCur.total,plan:sPlan.total,need:sCur.totalRequired},
+  ];
+  document.getElementById('whatif-compare').innerHTML=`<div class="whatif-compare">
+    <div class="compare-title">수강 계획 반영 시 변화 (회색=현재, 파랑=계획 추가 후)</div>
+    ${areas.map(a=>{
+      const cp=Math.min(100,a.need>0?Math.round(a.cur/a.need*100):100);
+      const pp=Math.min(100,a.need>0?Math.round(a.plan/a.need*100):100);
+      const add=Math.max(0,pp-cp);
+      return`<div class="compare-row">
+        <div class="compare-label">${a.name}</div>
+        <div class="compare-bar-wrap">
+          <div class="compare-bar-cur" style="width:${cp}%"></div>
+          <div class="compare-bar-plan" style="width:${add}%"></div>
+        </div>
+        <div class="compare-vals">${a.cur}→${a.plan} / ${a.need}</div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function renderExtra(){
+  const items=[
+    {id:'thesis',label:'졸업 논문 신청',type:'check',desc:'졸업 요건 필수 — 졸업 학기 전 신청 필요',val:state.extra.thesis},
+    {id:'counseling',label:'평생사제 상담',type:'number',desc:'권장 4회 이상',val:state.extra.counseling,required:4},
+    {id:'career',label:'진로탐색 프로그램',type:'check',desc:'경력개발 및 취업 지원 프로그램 참여',val:state.extra.career},
+  ];
+  document.getElementById('extra-list').innerHTML=items.map(item=>{
+    let sc,icon;
+    if(item.type==='check'){sc=item.val?'ok':'urgent';icon=item.val?'✓':'✕';}
+    else{sc=item.val>=(item.required||0)?'ok':item.val>0?'caution':'urgent';icon=item.val>=(item.required||0)?'✓':item.val>0?'!':'✕';}
+    const statusMsg=item.type==='check'
+      ?(item.val?'<div class="req-ok">✓ 완료</div>':'<div class="req-need">⚠ 미완료 — 졸업 전 처리 필요</div>')
+      :(item.val>=(item.required||0)?'<div class="req-ok">✓ 충족 ('+item.val+'회)</div>':'<div class="req-need">⚠ '+(item.required-item.val)+'회 부족 (현재 '+item.val+'회)</div>');
+    return`<div class="extra-item">
+      <div class="extra-icon ${sc}">${icon}</div>
+      <div class="extra-content">
+        <div class="extra-name">${item.label}</div>
+        <div class="extra-desc">${item.desc}</div>
+        ${statusMsg}
+      </div>
+      <div>
+        ${item.type==='check'
+          ?`<div class="toggle-check${item.val?' checked':''}" onclick="toggleExtra('${item.id}')">${item.val?`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`:''}</div>`
+          :`<input class="number-input" type="number" min="0" max="20" value="${item.val}" onchange="setExtraNum('${item.id}',this.value)">`
+        }
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleExtra(id){state.extra[id]=!state.extra[id];saveState();renderExtra();renderDash();}
+function setExtraNum(id,val){state.extra[id]=parseInt(val)||0;saveState();renderExtra();renderDash();}
+
+// Init
+loadState();
+if(state.dept){
+  document.getElementById('sel-dept').value=state.dept;
+  document.getElementById('sel-year').value=state.year;
+  document.getElementById('sel-grade').value=state.grade;
+  document.getElementById('user-label').textContent=DATA[state.dept].name+' · '+state.year+'학번 · '+state.grade+'학년';
+  document.getElementById('screen-onboard').classList.remove('active');
+  document.getElementById('screen-main').classList.add('active');
+  initPlanSelect();renderAll();
+}
+</script>
+</body>
+</html>
